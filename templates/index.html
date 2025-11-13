@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FearlessDrone Control Center</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚁 FearlessDrone Control Center</h1>
+            <div class="connection-status">
+                <span id="status-indicator" class="indicator disconnected"></span>
+                <span id="status-text">Disconnected</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Panel: Controls -->
+            <div class="panel controls-panel">
+                <h2>Flight Controls</h2>
+
+                <!-- Connection Controls -->
+                <div class="control-section">
+                    <h3>Connection</h3>
+                    <button id="btn-connect" class="btn btn-primary">Connect to Drone</button>
+                    <button id="btn-disconnect" class="btn btn-secondary" disabled>Disconnect</button>
+                </div>
+
+                <!-- Arming Controls -->
+                <div class="control-section">
+                    <h3>Arming</h3>
+                    <div class="arming-status">
+                        <span id="arm-indicator" class="indicator disarmed"></span>
+                        <span id="arm-text">DISARMED</span>
+                    </div>
+                    <button id="btn-arm" class="btn btn-success" disabled>ARM</button>
+                    <button id="btn-disarm" class="btn btn-danger" disabled>DISARM</button>
+                    <p class="warning-text">⚠️ Ensure throttle is at minimum before arming!</p>
+                </div>
+
+                <!-- Flight Mode Selection -->
+                <div class="control-section">
+                    <h3>Flight Mode</h3>
+                    <select id="flight-mode" class="mode-select" disabled>
+                        <option value="manual">Manual Control</option>
+                        <option value="altitude_hold">Altitude Hold</option>
+                        <option value="position_hold">Position Hold</option>
+                        <option value="rtl">Return to Launch</option>
+                    </select>
+                </div>
+
+                <!-- Manual Control Inputs -->
+                <div class="control-section" id="manual-controls">
+                    <h3>Manual Control</h3>
+
+                    <div class="control-group">
+                        <label>Throttle</label>
+                        <input type="range" id="throttle" min="0" max="100" value="0" class="slider">
+                        <span id="throttle-value">0%</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Roll</label>
+                        <input type="range" id="roll" min="-100" max="100" value="0" class="slider">
+                        <span id="roll-value">0</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Pitch</label>
+                        <input type="range" id="pitch" min="-100" max="100" value="0" class="slider">
+                        <span id="pitch-value">0</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Yaw</label>
+                        <input type="range" id="yaw" min="-100" max="100" value="0" class="slider">
+                        <span id="yaw-value">0</span>
+                    </div>
+
+                    <button id="btn-center" class="btn btn-secondary">Center All Controls</button>
+                </div>
+
+                <!-- Keyboard Controls Info -->
+                <div class="control-section">
+                    <h3>Keyboard Controls</h3>
+                    <div class="keyboard-info">
+                        <p><kbd>W</kbd> / <kbd>S</kbd> - Pitch</p>
+                        <p><kbd>A</kbd> / <kbd>D</kbd> - Roll</p>
+                        <p><kbd>Q</kbd> / <kbd>E</kbd> - Yaw</p>
+                        <p><kbd>↑</kbd> / <kbd>↓</kbd> - Throttle</p>
+                        <p><kbd>Space</kbd> - Center Controls</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Panel: Telemetry -->
+            <div class="panel telemetry-panel">
+                <h2>Telemetry</h2>
+
+                <!-- Attitude Display -->
+                <div class="telemetry-section">
+                    <h3>Attitude</h3>
+                    <div class="attitude-display">
+                        <div class="attitude-indicator">
+                            <div id="horizon" class="horizon">
+                                <div id="horizon-line" class="horizon-line"></div>
+                            </div>
+                        </div>
+                        <div class="attitude-values">
+                            <div class="value-row">
+                                <span class="label">Roll:</span>
+                                <span id="roll-deg" class="value">0.0°</span>
+                            </div>
+                            <div class="value-row">
+                                <span class="label">Pitch:</span>
+                                <span id="pitch-deg" class="value">0.0°</span>
+                            </div>
+                            <div class="value-row">
+                                <span class="label">Yaw:</span>
+                                <span id="yaw-deg" class="value">0°</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Battery Display -->
+                <div class="telemetry-section">
+                    <h3>Battery</h3>
+                    <div class="battery-display">
+                        <div class="value-row">
+                            <span class="label">Voltage:</span>
+                            <span id="battery-voltage" class="value">0.0V</span>
+                        </div>
+                        <div class="value-row">
+                            <span class="label">Current:</span>
+                            <span id="battery-current" class="value">0.0A</span>
+                        </div>
+                        <div class="value-row">
+                            <span class="label">Used:</span>
+                            <span id="battery-mah" class="value">0mAh</span>
+                        </div>
+                        <div class="battery-bar">
+                            <div id="battery-level" class="battery-level"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Altitude Display -->
+                <div class="telemetry-section">
+                    <h3>Altitude</h3>
+                    <div class="value-row">
+                        <span class="label">Height:</span>
+                        <span id="altitude" class="value">0.0m</span>
+                    </div>
+                    <div class="value-row">
+                        <span class="label">Vertical Speed:</span>
+                        <span id="vario" class="value">0.0m/s</span>
+                    </div>
+                </div>
+
+                <!-- System Status -->
+                <div class="telemetry-section">
+                    <h3>System Status</h3>
+                    <div class="value-row">
+                        <span class="label">CPU Load:</span>
+                        <span id="cpu-load" class="value">0%</span>
+                    </div>
+                    <div class="value-row">
+                        <span class="label">Loop Time:</span>
+                        <span id="loop-time" class="value">0μs</span>
+                    </div>
+                    <div class="value-row">
+                        <span class="label">Flight Mode:</span>
+                        <span id="current-mode" class="value">Manual</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Video/Map -->
+            <div class="panel video-panel">
+                <h2>FPV Video</h2>
+                <div class="video-container">
+                    <div class="video-placeholder">
+                        <p>📹 FPV Video Feed</p>
+                        <p class="small-text">Connect video receiver to view live feed</p>
+                    </div>
+                </div>
+
+                <!-- Autonomous Mission Controls -->
+                <div class="mission-controls">
+                    <h3>Autonomous Mission</h3>
+                    <button id="btn-set-launch" class="btn btn-secondary" disabled>Set Launch Position</button>
+                    <button id="btn-rtl" class="btn btn-warning" disabled>Return to Launch</button>
+                    <button id="btn-land" class="btn btn-danger" disabled>Emergency Land</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Console -->
+        <div class="log-panel">
+            <h3>Event Log</h3>
+            <div id="log-console" class="log-console"></div>
+            <button id="btn-clear-log" class="btn btn-small">Clear Log</button>
+        </div>
+    </div>
+
+    <script src="/static/js/drone-control.js"></script>
+</body>
+</html>

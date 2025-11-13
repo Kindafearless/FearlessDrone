@@ -1,0 +1,19 @@
+# FearlessDrone Dependencies
+
+# Core
+Flask==3.0.0
+Flask-SocketIO==5.3.5
+Flask-CORS==4.0.0
+
+# Serial Communication
+pyserial==3.5
+
+# WebSocket
+python-socketio==5.10.0
+python-engineio==4.8.0
+
+# Async/Threading
+eventlet==0.33.3
+
+# Utilities
+python-dotenv==1.0.0
